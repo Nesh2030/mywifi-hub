@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyWiFi Hub – Admin Billing System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg: #0b0f1a;
+    --surface: #131929;
+    --card: #1a2235;
+    --border: #243050;
+    --accent: #00c9a7;
+    --accent2: #3b82f6;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --success: #22c55e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    height: 100vh;
+    z-index: 100;
+  }
+  .sidebar-logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-logo h1 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.3px;
+  }
+  .sidebar-logo span {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .nav { padding: 16px 0; flex: 1; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(0,201,167,0.07); }
+  .nav-item .icon { font-size: 16px; }
+
+  .sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* MAIN */
+  .main {
+    margin-left: 220px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .topbar h2 { font-size: 15px; font-weight: 600; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .badge { background: var(--accent); color: #000; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+
+  /* PAGES */
+  .page { display: none; padding: 28px; }
+  .page.active { display: block; }
+
+  /* STATS ROW */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .stat-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .stat-card .value { font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 600; color: var(--text); }
+  .stat-card .sub { font-size: 11px; color: var(--success); margin-top: 4px; }
+
+  /* TABLE */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-header h3 { font-size: 13px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); padding: 10px 20px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { font-size: 13px; padding: 12px 20px; border-bottom: 1px solid rgba(36,48,80,0.5); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .status-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .status-active { background: rgba(34,197,94,0.15); color: var(--success); }
+  .status-expired { background: rgba(239,68,68,0.15); color: var(--danger); }
+  .status-pending { background: rgba(245,158,11,0.15); color: var(--warning); }
+  .status-paid { background: rgba(59,130,246,0.15); color: var(--accent2); }
+
+  /* BUTTONS */
+  .btn {
+    padding: 8px 16px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #00b090; }
+  .btn-secondary { background: var(--border); color: var(--text); }
+  .btn-secondary:hover { background: #2d3d5f; }
+  .btn-danger { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+  .btn-danger:hover { background: rgba(239,68,68,0.25); }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+
+  /* FORMS */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select, textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background: var(--card); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    width: 480px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* VOUCHERS */
+  .voucher-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .voucher-card {
+    background: var(--bg);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    position: relative;
+  }
+  .voucher-card .pin {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 3px;
+  }
+  .voucher-card .plan-name { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .voucher-card .price { font-size: 13px; font-weight: 600; margin-top: 6px; color: var(--text); }
+  .voucher-used { opacity: 0.4; }
+  .voucher-used::after {
+    content: 'USED';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%,-50%) rotate(-20deg);
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--danger);
+    border: 3px solid var(--danger);
+    padding: 2px 8px;
+    border-radius: 4px;
+    opacity: 0.6;
+  }
+
+  /* MPESA */
+  .mpesa-form { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .mpesa-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .mpesa-logo .dot { width: 12px; height: 12px; border-radius: 50%; background: #00a651; }
+  .mpesa-logo span { font-size: 14px; font-weight: 700; color: #00a651; }
+
+  /* NOTIFICATIONS */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 13px;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+    max-width: 320px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-left: 3px solid var(--success); }
+  .toast.error { border-left: 3px solid var(--danger); }
+
+  /* USAGE BAR */
+  .usage-bar { background: var(--border); border-radius: 4px; height: 6px; margin-top: 4px; }
+  .usage-fill { background: var(--accent); border-radius: 4px; height: 100%; transition: width 0.4s; }
+
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; font-weight: 600; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .action-row { display: flex; gap: 10px; align-items: center; }
+  .search-input { flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>📶 MyWiFi Hub</h1>
+    <span>Admin Panel</span>
+  </div>
+  <nav class="nav">
+    <div class="nav-item active" onclick="showPage('dashboard')"><span class="icon">📊</span> Dashboard</div>
+    <div class="nav-item" onclick="showPage('users')"><span class="icon">👥</span> Users</div>
+    <div class="nav-item" onclick="showPage('plans')"><span class="icon">📦</span> Data Plans</div>
+    <div class="nav-item" onclick="showPage('vouchers')"><span class="icon">🎟️</span> Vouchers</div>
+    <div class="nav-item" onclick="showPage('payments')"><span class="icon">💳</span> Payments</div>
+    <div class="nav-item" onclick="showPage('usage')"><span class="icon">📡</span> Usage</div>
+    <div class="nav-item" onclick="showPage('mpesa')"><span class="icon">📱</span> M-Pesa</div>
+  </nav>
+  <div class="sidebar-footer">MyWiFi Hub v1.0<br>Admin: Mathew M.</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <h2 id="page-title">Dashboard</h2>
+    <div class="topbar-right">
+      <span style="font-size:12px;color:var(--muted)">Sun, 14 Jun 2026</span>
+      <span class="badge">ADMIN</span>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page active">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="label">Total Users</div>
+        <div class="value" id="stat-users">0</div>
+        <div class="sub">↑ Registered</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Active Sessions</div>
+        <div class="value" id="stat-active">0</div>
+        <div class="sub">↑ Online now</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Revenue (KES)</div>
+        <div class="value" id="stat-revenue">0</div>
+        <div class="sub" style="color:var(--accent)">This month</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Vouchers Issued</div>
+        <div class="value" id="stat-vouchers">0</div>
+        <div class="sub">Total generated</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header"><h3>Recent Payments</h3></div>
+        <table>
+          <thead><tr><th>User</th><th>Plan</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody id="recent-payments-table"><tr><td colspan="4" style="color:var(--muted);text-align:center;padding:20px">No payments yet</td></tr></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Recent Users</h3></div>
+        <table>
+          <thead><tr><th>Name</th><th>Plan</th><th>Status</th></tr></thead>
+          <tbody id="recent-users-table"><tr><td colspan="3" style="color:var(--muted);text-align:center;padding:20px">No users yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- USERS -->
+  <div id="page-users" class="page">
+    <div class="action-row" style="margin-bottom:16px">
+      <input type="text" class="search-input" placeholder="🔍 Search users..." oninput="filterUsers(this.value)">
+      <button class="btn btn-primary" onclick="openModal('modal-add-user')">+ Add User</button>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>All Users</h3><span id="user-count" style="font-size:12px;color:var(--muted)">0 users</span></div>
+      <table>
+        <thead><tr><th>Name</th><th>Phone</th><th>Plan</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="users-table"><tr><td colspan="6" style="color:var(--muted);text-align:center;padding:24px">No users registered. Click "+ Add User" to get started.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PLANS -->
+  <div id="page-plans" class="page">
+    <div style="margin-bottom:16px;text-align:right">
+      <button class="btn btn-primary" onclick="openModal('modal-add-plan')">+ New Plan</button>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Data Plans</h3></div>
+      <table>
+        <thead><tr><th>Plan Name</th><th>Data</th><th>Duration</th><th>Price (KES)</th><th>Speed</th><th>Subscribers</th><th>Actions</th></tr></thead>
+        <tbody id="plans-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- VOUCHERS -->
+  <div id="page-vouchers" class="page">
+    <div class="action-row" style="margin-bottom:16px">
+      <select id="voucher-plan-select" style="width:200px">
+        <option value="">Select Plan</option>
+      </select>
+      <input type="number" id="voucher-count" placeholder="Qty (e.g. 10)" style="width:150px" min="1" max="50">
+      <button class="btn btn-primary" onclick="generateVouchers()">🎟️ Generate</button>
+      <button class="btn btn-secondary" onclick="printVouchers()">🖨️ Print All</button>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <h3>Generated Vouchers</h3>
+        <span id="voucher-stats" style="font-size:12px;color:var(--muted)">0 total</span>
+      </div>
+      <div style="padding:16px">
+        <div class="voucher-grid" id="voucher-grid"><p style="color:var(--muted);font-size:13px">No vouchers yet. Select a plan and generate.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENTS -->
+  <div id="page-payments" class="page">
+    <div class="action-row" style="margin-bottom:16px">
+      <input type="text" class="search-input" placeholder="🔍 Search payments...">
+      <button class="btn btn-primary" onclick="openModal('modal-add-payment')">+ Record Payment</button>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Payment Records</h3><span id="total-revenue-display" style="font-size:13px;color:var(--accent);font-weight:600">Total: KES 0</span></div>
+      <table>
+        <thead><tr><th>Date</th><th>User</th><th>Plan</th><th>Amount (KES)</th><th>Method</th><th>M-Pesa Code</th><th>Status</th></tr></thead>
+        <tbody id="payments-table"><tr><td colspan="7" style="color:var(--muted);text-align:center;padding:24px">No payments recorded.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- USAGE -->
+  <div id="page-usage" class="page">
+    <div class="card">
+      <div class="card-header"><h3>Usage Tracker</h3></div>
+      <table>
+        <thead><tr><th>User</th><th>Plan</th><th>Data Used</th><th>Remaining</th><th>Usage %</th><th>Last Seen</th></tr></thead>
+        <tbody id="usage-table"><tr><td colspan="6" style="color:var(--muted);text-align:center;padding:24px">No usage data. Add users and plans first.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MPESA -->
+  <div id="page-mpesa" class="page">
+    <div class="two-col">
+      <div>
+        <div class="section-title">M-Pesa Integration Settings</div>
+        <div class="mpesa-form">
+          <div class="mpesa-logo"><div class="dot"></div><span>M-PESA</span></div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label>Paybill / Till Number</label>
+            <input type="text" id="mpesa-paybill" placeholder="e.g. 123456">
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label>Account Name</label>
+            <input type="text" id="mpesa-account" placeholder="e.g. MyWiFi Hub">
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label>Confirmation SMS to</label>
+            <input type="text" id="mpesa-phone" placeholder="e.g. 0712345678">
+          </div>
+          <div class="form-group" style="margin-bottom:16px">
+            <label>Daraja Consumer Key (API)</label>
+            <input type="password" id="mpesa-key" placeholder="From Safaricom Developer Portal">
+          </div>
+          <div class="form-group" style="margin-bottom:16px">
+            <label>Daraja Consumer Secret</label>
+            <input type="password" id="mpesa-secret" placeholder="From Safaricom Developer Portal">
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="saveMpesaSettings()">💾 Save Settings</button>
+        </div>
+      </div>
+      <div>
+        <div class="section-title">M-Pesa Payment Instructions</div>
+        <div class="card" style="margin-bottom:16px">
+          <div style="padding:16px">
+            <div id="mpesa-instructions" style="font-size:13px;line-height:1.8;color:var(--muted)">
+              Configure your Paybill/Till above to auto-generate payment instructions for customers.
+            </div>
+          </div>
+        </div>
+        <div class="section-title">Verify M-Pesa Code</div>
+        <div class="card">
+          <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+            <input type="text" id="verify-code" placeholder="Enter M-Pesa transaction code e.g. RDK12345XY">
+            <button class="btn btn-primary" onclick="verifyMpesa()">✔ Verify Transaction</button>
+            <div id="verify-result" style="font-size:13px;color:var(--muted)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- MODALS -->
+
+<!-- Add User -->
+<div class="modal-overlay" id="modal-add-user">
+  <div class="modal">
+    <h3>👤 Add New User</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Full Name</label><input type="text" id="u-name" placeholder="e.g. John Kamau"></div>
+      <div class="form-group"><label>Phone Number</label><input type="text" id="u-phone" placeholder="e.g. 0712345678"></div>
+      <div class="form-group"><label>Email (optional)</label><input type="email" id="u-email" placeholder="john@email.com"></div>
+      <div class="form-group"><label>Assign Plan</label>
+        <select id="u-plan">
+          <option value="">-- Select Plan --</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Username / Device ID</label><input type="text" id="u-username" placeholder="MAC or custom login"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="u-password" placeholder="WiFi password"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-user')">Cancel</button>
+      <button class="btn btn-primary" onclick="addUser()">Add User</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Plan -->
+<div class="modal-overlay" id="modal-add-plan">
+  <div class="modal">
+    <h3>📦 New Data Plan</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Plan Name</label><input type="text" id="p-name" placeholder="e.g. Basic Daily"></div>
+      <div class="form-group"><label>Price (KES)</label><input type="number" id="p-price" placeholder="e.g. 50"></div>
+      <div class="form-group"><label>Data Limit (GB)</label><input type="number" id="p-data" placeholder="e.g. 1 (0 = unlimited)" min="0" step="0.5"></div>
+      <div class="form-group"><label>Duration (Days)</label><input type="number" id="p-days" placeholder="e.g. 1" min="1"></div>
+      <div class="form-group"><label>Speed (Mbps)</label><input type="text" id="p-speed" placeholder="e.g. 5 or Unlimited"></div>
+      <div class="form-group"><label>Max Devices</label><input type="number" id="p-devices" placeholder="e.g. 2" min="1"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-plan')">Cancel</button>
+      <button class="btn btn-primary" onclick="addPlan()">Save Plan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Record Payment -->
+<div class="modal-overlay" id="modal-add-payment">
+  <div class="modal">
+    <h3>💳 Record Payment</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>User</label>
+        <select id="pay-user"><option value="">-- Select User --</option></select>
+      </div>
+      <div class="form-group"><label>Plan</label>
+        <select id="pay-plan"><option value="">-- Select Plan --</option></select>
+      </div>
+      <div class="form-group"><label>Amount (KES)</label><input type="number" id="pay-amount" placeholder="e.g. 200"></div>
+      <div class="form-group"><label>Payment Method</label>
+        <select id="pay-method">
+          <option>M-Pesa</option>
+          <option>Cash</option>
+          <option>Bank Transfer</option>
+          <option>Voucher</option>
+        </select>
+      </div>
+      <div class="form-group full"><label>M-Pesa Code / Reference</label><input type="text" id="pay-code" placeholder="e.g. RDK12345XY"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-payment')">Cancel</button>
+      <button class="btn btn-primary" onclick="recordPayment()">Record Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA STORE =====
+let users = JSON.parse(localStorage.getItem('mwh_users') || '[]');
+let plans = JSON.parse(localStorage.getItem('mwh_plans') || '[]');
+let payments = JSON.parse(localStorage.getItem('mwh_payments') || '[]');
+let vouchers = JSON.parse(localStorage.getItem('mwh_vouchers') || '[]');
+let mpesaSettings = JSON.parse(localStorage.getItem('mwh_mpesa') || '{}');
+
+// Seed default plans if empty
+if (plans.length === 0) {
+  plans = [
+    { id: 1, name: 'Hourly', price: 20, data: 0.5, days: 0.04, speed: '5', devices: 1 },
+    { id: 2, name: 'Daily 1GB', price: 50, data: 1, days: 1, speed: '10', devices: 2 },
+    { id: 3, name: 'Weekly 5GB', price: 200, data: 5, days: 7, speed: '10', devices: 2 },
+    { id: 4, name: 'Monthly Unlimited', price: 800, data: 0, days: 30, speed: '20', devices: 5 },
+  ];
+  save();
+}
+
+function save() {
+  localStorage.setItem('mwh_users', JSON.stringify(users));
+  localStorage.setItem('mwh_plans', JSON.stringify(plans));
+  localStorage.setItem('mwh_payments', JSON.stringify(payments));
+  localStorage.setItem('mwh_vouchers', JSON.stringify(vouchers));
+  localStorage.setItem('mwh_mpesa', JSON.stringify(mpesaSettings));
+}
+
+// ===== NAVIGATION =====
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  const titles = { dashboard: 'Dashboard', users: 'Users', plans: 'Data Plans', vouchers: 'Vouchers', payments: 'Payments', usage: 'Usage Tracker', mpesa: 'M-Pesa Settings' };
+  document.getElementById('page-title').textContent = titles[id];
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'users') renderUsers();
+  if (id === 'plans') renderPlans();
+  if (id === 'vouchers') renderVouchers();
+  if (id === 'payments') renderPayments();
+  if (id === 'usage') renderUsage();
+  if (id === 'mpesa') renderMpesa();
+}
+
+// ===== MODAL =====
+function openModal(id) {
+  populateSelects();
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); }));
+
+function populateSelects() {
+  ['u-plan', 'voucher-plan-select', 'pay-plan'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = id === 'u-plan' ? '<option value="">-- Select Plan --</option>' : '<option value="">Select Plan</option>';
+    plans.forEach(p => el.innerHTML += `<option value="${p.id}">${p.name} – KES ${p.price}</option>`);
+  });
+  const pu = document.getElementById('pay-user');
+  if (pu) { pu.innerHTML = '<option value="">-- Select User --</option>'; users.forEach(u => pu.innerHTML += `<option value="${u.id}">${u.name}</option>`); }
+}
+
+// ===== TOAST =====
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ===== USERS =====
+function addUser() {
+  const name = document.getElementById('u-name').value.trim();
+  const phone = document.getElementById('u-phone').value.trim();
+  const planId = parseInt(document.getElementById('u-plan').value);
+  const username = document.getElementById('u-username').value.trim();
+  const password = document.getElementById('u-password').value.trim();
+  if (!name || !phone) return toast('Name and phone required', 'error');
+  const plan = plans.find(p => p.id === planId);
+  const expiry = plan ? new Date(Date.now() + plan.days * 86400000).toLocaleDateString('en-KE') : '—';
+  users.push({ id: Date.now(), name, phone, email: document.getElementById('u-email').value, planId, username, password, status: plan ? 'active' : 'pending', joined: new Date().toLocaleDateString('en-KE'), expiry, dataUsed: 0 });
+  save(); closeModal('modal-add-user'); renderUsers(); renderDashboard();
+  ['u-name','u-phone','u-email','u-username','u-password'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('u-plan').value = '';
+  toast(`User "${name}" added`);
+}
+
+function renderUsers(filter = '') {
+  const filtered = users.filter(u => u.name.toLowerCase().includes(filter.toLowerCase()) || u.phone.includes(filter));
+  document.getElementById('user-count').textContent = `${filtered.length} users`;
+  const tb = document.getElementById('users-table');
+  if (!filtered.length) { tb.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:24px">No users found.</td></tr>'; return; }
+  tb.innerHTML = filtered.map(u => {
+    const plan = plans.find(p => p.id === u.planId);
+    const statusClass = u.status === 'active' ? 'status-active' : u.status === 'expired' ? 'status-expired' : 'status-pending';
+    return `<tr>
+      <td><strong>${u.name}</strong><br><span style="font-size:11px;color:var(--muted)">${u.username || '—'}</span></td>
+      <td>${u.phone}</td>
+      <td>${plan ? plan.name : '—'}</td>
+      <td>${u.expiry || '—'}</td>
+      <td><span class="status-pill ${statusClass}">${u.status}</span></td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id})">✕ Remove</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function deleteUser(id) {
+  if (!confirm('Remove this user?')) return;
+  users = users.filter(u => u.id !== id);
+  save(); renderUsers(); renderDashboard(); toast('User removed');
+}
+
+function filterUsers(val) { renderUsers(val); }
+
+// ===== PLANS =====
+function addPlan() {
+  const name = document.getElementById('p-name').value.trim();
+  const price = parseFloat(document.getElementById('p-price').value);
+  const data = parseFloat(document.getElementById('p-data').value) || 0;
+  const days = parseFloat(document.getElementById('p-days').value);
+  const speed = document.getElementById('p-speed').value.trim() || 'Unlimited';
+  const devices = parseInt(document.getElementById('p-devices').value) || 1;
+  if (!name || !price || !days) return toast('Fill all required fields', 'error');
+  plans.push({ id: Date.now(), name, price, data, days, speed, devices });
+  save(); closeModal('modal-add-plan'); renderPlans(); populateSelects();
+  ['p-name','p-price','p-data','p-days','p-speed','p-devices'].forEach(id => document.getElementById(id).value = '');
+  toast(`Plan "${name}" saved`);
+}
+
+function renderPlans() {
+  const tb = document.getElementById('plans-table');
+  tb.innerHTML = plans.map(p => {
+    const subs = users.filter(u => u.planId === p.id).length;
+    return `<tr>
+      <td><strong>${p.name}</strong></td>
+      <td>${p.data === 0 ? '♾ Unlimited' : p.data + ' GB'}</td>
+      <td>${p.days < 1 ? Math.round(p.days * 24) + ' hrs' : p.days + ' day(s)'}</td>
+      <td style="color:var(--accent);font-weight:600">KES ${p.price}</td>
+      <td>${p.speed} Mbps</td>
+      <td>${subs}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="deletePlan(${p.id})">✕</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:24px">No plans yet.</td></tr>';
+}
+
+function deletePlan(id) {
+  if (!confirm('Delete this plan?')) return;
+  plans = plans.filter(p => p.id !== id);
+  save(); renderPlans(); toast('Plan deleted');
+}
+
+// ===== VOUCHERS =====
+function generateVouchers() {
+  const planId = parseInt(document.getElementById('voucher-plan-select').value);
+  const count = parseInt(document.getElementById('voucher-count').value) || 1;
+  if (!planId) return toast('Select a plan first', 'error');
+  const plan = plans.find(p => p.id === planId);
+  for (let i = 0; i < Math.min(count, 50); i++) {
+    const pin = Math.random().toString(36).substring(2, 8).toUpperCase();
+    vouchers.push({ id: Date.now() + i, pin, planId, planName: plan.name, price: plan.price, used: false, created: new Date().toLocaleDateString('en-KE') });
+  }
+  save(); renderVouchers(); toast(`${count} voucher(s) generated`);
+}
+
+function renderVouchers() {
+  populateSelects();
+  const grid = document.getElementById('voucher-grid');
+  const stats = document.getElementById('voucher-stats');
+  const used = vouchers.filter(v => v.used).length;
+  stats.textContent = `${vouchers.length} total · ${vouchers.length - used} unused · ${used} used`;
+  if (!vouchers.length) { grid.innerHTML = '<p style="color:var(--muted);font-size:13px">No vouchers yet.</p>'; return; }
+  grid.innerHTML = vouchers.slice().reverse().map(v => `
+    <div class="voucher-card ${v.used ? 'voucher-used' : ''}">
+      <div class="pin">${v.pin}</div>
+      <div class="plan-name">${v.planName}</div>
+      <div class="price">KES ${v.price}</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:6px">${v.created}</div>
+      ${!v.used ? `<button class="btn btn-sm btn-secondary" style="margin-top:8px;width:100%" onclick="markVoucherUsed('${v.pin}')">Mark Used</button>` : ''}
+    </div>`).join('');
+}
+
+function markVoucherUsed(pin) {
+  const v = vouchers.find(x => x.pin === pin);
+  if (v) { v.used = true; save(); renderVouchers(); toast(`Voucher ${pin} marked used`); }
+}
+
+function printVouchers() {
+  const unused = vouchers.filter(v => !v.used);
+  if (!unused.length) return toast('No unused vouchers', 'error');
+  const w = window.open('', '_blank');
+  w.document.write(`<html><head><title>MyWiFi Hub Vouchers</title>
+  <style>body{font-family:Arial;padding:20px} .v{display:inline-block;border:2px dashed #333;border-radius:8px;padding:12px 16px;margin:8px;text-align:center;width:140px}
+  .pin{font-size:20px;font-weight:bold;letter-spacing:3px;color:#00796b} .plan{font-size:11px;color:#666} .price{font-size:14px;font-weight:bold;margin-top:4px}
+  h2{color:#00796b} @media print{.no-print{display:none}}</style></head><body>
+  <h2>📶 MyWiFi Hub – Vouchers</h2><button class="no-print" onclick="window.print()">🖨️ Print</button><hr>
+  ${unused.map(v => `<div class="v"><div class="pin">${v.pin}</div><div class="plan">${v.planName}</div><div class="price">KES ${v.price}</div></div>`).join('')}
+  </body></html>`);
+}
+
+// ===== PAYMENTS =====
+function recordPayment() {
+  const userId = parseInt(document.getElementById('pay-user').value);
+  const planId = parseInt(document.getElementById('pay-plan').value);
+  const amount = parseFloat(document.getElementById('pay-amount').value);
+  const method = document.getElementById('pay-method').value;
+  const code = document.getElementById('pay-code').value.trim();
+  if (!userId || !amount) return toast('User and amount required', 'error');
+  const user = users.find(u => u.id === userId);
+  const plan = plans.find(p => p.id === planId);
+  payments.push({ id: Date.now(), userId, planId, userName: user?.name, planName: plan?.name || '—', amount, method, code, date: new Date().toLocaleDateString('en-KE'), status: 'paid' });
+  if (user && plan) {
+    user.planId = planId;
+    user.status = 'active';
+    user.expiry = new Date(Date.now() + plan.days * 86400000).toLocaleDateString('en-KE');
+  }
+  save(); closeModal('modal-add-payment'); renderPayments(); renderDashboard();
+  toast(`Payment of KES ${amount} recorded`);
+}
+
+function renderPayments() {
+  const tb = document.getElementById('payments-table');
+  const total = payments.reduce((s, p) => s + p.amount, 0);
+  document.getElementById('total-revenue-display').textContent = `Total: KES ${total.toLocaleString()}`;
+  if (!payments.length) { tb.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:24px">No payments recorded.</td></tr>'; return; }
+  tb.innerHTML = payments.slice().reverse().map(p => `<tr>
+    <td>${p.date}</td>
+    <td>${p.userName || '—'}</td>
+    <td>${p.planName || '—'}</td>
+    <td style="color:var(--accent);font-weight:600">KES ${p.amount.toLocaleString()}</td>
+    <td>${p.method}</td>
+    <td><span style="font-family:'JetBrains Mono',monospace;font-size:12px">${p.code || '—'}</span></td>
+    <td><span class="status-pill status-paid">Paid</span></td>
+  </tr>`).join('');
+}
+
+// ===== USAGE =====
+function renderUsage() {
+  const tb = document.getElementById('usage-table');
+  if (!users.length) { tb.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:24px">No users.</td></tr>'; return; }
+  tb.innerHTML = users.map(u => {
+    const plan = plans.find(p => p.id === u.planId);
+    const used = (u.dataUsed || 0).toFixed(2);
+    const limit = plan ? (plan.data === 0 ? '∞' : plan.data) : '—';
+    const pct = plan && plan.data > 0 ? Math.min(100, Math.round((used / plan.data) * 100)) : 0;
+    const color = pct > 80 ? 'var(--danger)' : pct > 50 ? 'var(--warning)' : 'var(--accent)';
+    return `<tr>
+      <td><strong>${u.name}</strong></td>
+      <td>${plan ? plan.name : '—'}</td>
+      <td>${used} GB</td>
+      <td>${limit === '∞' ? '♾ Unlimited' : limit !== '—' ? (limit - used).toFixed(2) + ' GB' : '—'}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="usage-bar" style="width:100px"><div class="usage-fill" style="width:${pct}%;background:${color}"></div></div>
+          <span style="font-size:11px;color:${color}">${limit === '∞' ? '—' : pct + '%'}</span>
+        </div>
+      </td>
+      <td style="font-size:12px;color:var(--muted)">${u.expiry || '—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  document.getElementById('stat-users').textContent = users.length;
+  document.getElementById('stat-active').textContent = users.filter(u => u.status === 'active').length;
+  const total = payments.reduce((s, p) => s + p.amount, 0);
+  document.getElementById('stat-revenue').textContent = 'KES ' + total.toLocaleString();
+  document.getElementById('stat-vouchers').textContent = vouchers.length;
+
+  const rp = document.getElementById('recent-payments-table');
+  if (!payments.length) rp.innerHTML = '<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:20px">No payments</td></tr>';
+  else rp.innerHTML = payments.slice(-5).reverse().map(p => `<tr><td>${p.userName || '—'}</td><td>${p.planName || '—'}</td><td style="color:var(--accent)">KES ${p.amount}</td><td><span class="status-pill status-paid">Paid</span></td></tr>`).join('');
+
+  const ru = document.getElementById('recent-users-table');
+  if (!users.length) ru.innerHTML = '<tr><td colspan="3" style="color:var(--muted);text-align:center;padding:20px">No users</td></tr>';
+  else ru.innerHTML = users.slice(-5).reverse().map(u => {
+    const plan = plans.find(p => p.id === u.planId);
+    const sc = u.status === 'active' ? 'status-active' : u.status === 'expired' ? 'status-expired' : 'status-pending';
+    return `<tr><td>${u.name}</td><td>${plan ? plan.name : '—'}</td><td><span class="status-pill ${sc}">${u.status}</span></td></tr>`;
+  }).join('');
+}
+
+// ===== MPESA =====
+function renderMpesa() {
+  if (mpesaSettings.paybill) {
+    document.getElementById('mpesa-paybill').value = mpesaSettings.paybill || '';
+    document.getElementById('mpesa-account').value = mpesaSettings.account || '';
+    document.getElementById('mpesa-phone').value = mpesaSettings.phone || '';
+    updateMpesaInstructions();
+  }
+}
+
+function saveMpesaSettings() {
+  mpesaSettings = {
+    paybill: document.getElementById('mpesa-paybill').value,
+    account: document.getElementById('mpesa-account').value,
+    phone: document.getElementById('mpesa-phone').value,
+    key: document.getElementById('mpesa-key').value,
+    secret: document.getElementById('mpesa-secret').value,
+  };
+  save(); updateMpesaInstructions(); toast('M-Pesa settings saved');
+}
+
+function updateMpesaInstructions() {
+  const el = document.getElementById('mpesa-instructions');
+  if (!mpesaSettings.paybill) return;
+  el.innerHTML = `
+    <strong style="color:var(--text)">How to Pay via M-Pesa:</strong><br><br>
+    1. Go to <strong>M-Pesa</strong> on your phone<br>
+    2. Select <strong>Lipa na M-Pesa → Paybill</strong><br>
+    3. Business No: <strong style="color:var(--accent)">${mpesaSettings.paybill}</strong><br>
+    4. Account No: <strong style="color:var(--accent)">${mpesaSettings.account || 'MyWiFiHub'}</strong><br>
+    5. Enter amount and your PIN<br><br>
+    <span style="color:var(--success)">✅ You'll receive an SMS confirmation.</span>
+  `;
+}
+
+function verifyMpesa() {
+  const code = document.getElementById('verify-code').value.trim().toUpperCase();
+  const res = document.getElementById('verify-result');
+  if (!code) { res.textContent = 'Enter a transaction code.'; return; }
+  const match = payments.find(p => p.code && p.code.toUpperCase() === code);
+  if (match) {
+    res.innerHTML = `<span style="color:var(--success)">✅ Code found — ${match.userName}, KES ${match.amount}, ${match.date}</span>`;
+  } else {
+    res.innerHTML = `<span style="color:var(--warning)">⚠️ Code not found in records. Record it manually if valid.</span>`;
+  }
+}
+
+// INIT
+renderDashboard();
+populateSelects();
+</script>
+</body>
+</html>

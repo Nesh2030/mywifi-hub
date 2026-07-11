@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyWiFi Hub – Buy Data</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@600&display=swap');
+
+  :root {
+    --bg: #f0fdf8;
+    --surface: #ffffff;
+    --accent: #00a67e;
+    --accent2: #007a5e;
+    --dark: #0d1f1a;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --mpesa: #00a651;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--dark);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.05);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 36px; height: 36px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .logo-text h1 { font-size: 16px; font-weight: 800; color: var(--dark); }
+  .logo-text p { font-size: 11px; color: var(--muted); }
+  .online-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--accent); font-weight: 600; }
+  .online-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, #00a67e 0%, #007a5e 100%);
+    color: white;
+    padding: 40px 20px 60px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '📶';
+    position: absolute;
+    font-size: 200px;
+    opacity: 0.05;
+    top: -30px;
+    right: -20px;
+  }
+  .hero h2 { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+  .hero p { font-size: 14px; opacity: 0.85; max-width: 300px; margin: 0 auto; }
+
+  /* PLANS */
+  .section { padding: 28px 16px; max-width: 480px; margin: 0 auto; }
+  .section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 16px; }
+
+  .plan-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .plan-card:hover { border-color: var(--accent); box-shadow: 0 4px 20px rgba(0,166,126,0.12); }
+  .plan-card.selected { border-color: var(--accent); background: #f0fdf8; }
+  .plan-card.popular::before {
+    content: '🔥 POPULAR';
+    position: absolute;
+    top: -1px;
+    right: 16px;
+    background: var(--accent);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 0 0 8px 8px;
+    letter-spacing: 0.5px;
+  }
+  .plan-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .plan-name { font-size: 17px; font-weight: 700; }
+  .plan-price { font-size: 22px; font-weight: 800; color: var(--accent); }
+  .plan-price span { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .plan-features { display: flex; gap: 16px; flex-wrap: wrap; }
+  .plan-feat { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); font-weight: 500; }
+  .plan-feat strong { color: var(--dark); }
+  .check { color: var(--accent); font-size: 14px; }
+
+  /* FORM */
+  .buy-form { background: var(--surface); border-radius: 16px; padding: 20px; border: 1px solid var(--border); }
+  .form-group { margin-bottom: 14px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  input {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    transition: border-color 0.15s;
+    background: #fafafa;
+  }
+  input:focus { border-color: var(--accent); background: white; }
+
+  .selected-plan-display {
+    background: #f0fdf8;
+    border: 1.5px solid var(--accent);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent2);
+    margin-bottom: 14px;
+  }
+
+  .btn-buy {
+    width: 100%;
+    padding: 16px;
+    background: var(--mpesa);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background 0.15s;
+  }
+  .btn-buy:hover { background: #007a3d; }
+  .btn-buy:disabled { background: #9ca3af; cursor: not-allowed; }
+
+  /* MPESA INSTRUCTIONS */
+  .mpesa-steps {
+    background: var(--surface);
+    border: 2px solid var(--mpesa);
+    border-radius: 16px;
+    padding: 20px;
+    display: none;
+  }
+  .mpesa-steps.show { display: block; }
+  .mpesa-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .mpesa-header .m-logo { background: var(--mpesa); color: white; font-weight: 800; font-size: 13px; padding: 5px 10px; border-radius: 6px; }
+  .mpesa-header h3 { font-size: 16px; font-weight: 700; }
+  .step { display: flex; gap: 12px; margin-bottom: 12px; align-items: flex-start; }
+  .step-num { min-width: 24px; height: 24px; background: var(--mpesa); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; margin-top: 1px; }
+  .step-text { font-size: 14px; line-height: 1.5; }
+  .step-text strong { color: var(--mpesa); font-family: 'JetBrains Mono', monospace; font-size: 15px; }
+  .confirm-note { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 12px; font-size: 12px; color: #92400e; margin-top: 14px; }
+  .btn-confirm { width: 100%; padding: 14px; background: var(--accent); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; font-family: 'Inter', sans-serif; cursor: pointer; margin-top: 14px; }
+
+  /* VOUCHER REVEAL */
+  .voucher-reveal {
+    display: none;
+    background: var(--dark);
+    border-radius: 16px;
+    padding: 28px 20px;
+    text-align: center;
+    color: white;
+  }
+  .voucher-reveal.show { display: block; }
+  .voucher-reveal h3 { font-size: 16px; margin-bottom: 6px; opacity: 0.7; }
+  .voucher-pin {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 6px;
+    margin: 16px 0;
+    padding: 16px;
+    background: rgba(0,166,126,0.1);
+    border: 2px dashed var(--accent);
+    border-radius: 12px;
+  }
+  .voucher-plan { font-size: 14px; opacity: 0.7; margin-bottom: 4px; }
+  .voucher-instructions { font-size: 12px; opacity: 0.6; margin-top: 12px; line-height: 1.6; }
+  .btn-copy { background: var(--accent); color: white; border: none; border-radius: 8px; padding: 10px 24px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 12px; font-family: 'Inter', sans-serif; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--dark); color: white; padding: 12px 24px; border-radius: 30px; font-size: 13px; font-weight: 600; transition: transform 0.3s; z-index: 999; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* FOOTER */
+  footer { text-align: center; padding: 28px 16px; font-size: 12px; color: var(--muted); }
+
+  .divider { height: 1px; background: var(--border); margin: 8px 0 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📶</div>
+    <div class="logo-text">
+      <h1>MyWiFi Hub</h1>
+      <p>Fast. Reliable. Affordable.</p>
+    </div>
+  </div>
+  <div class="online-badge"><div class="online-dot"></div> Online</div>
+</header>
+
+<div class="hero">
+  <h2>Buy WiFi Data<br>Instantly 🚀</h2>
+  <p>Choose a plan, pay via M-Pesa, get your PIN in seconds.</p>
+</div>
+
+<div class="section">
+  <div class="section-title">Choose Your Plan</div>
+  <div id="plans-container">
+    <p style="color:var(--muted);font-size:13px">Loading plans...</p>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-title">Your Details</div>
+  <div class="buy-form">
+    <div id="selected-plan-display" class="selected-plan-display" style="display:none"></div>
+    <div class="form-group">
+      <label>Your Name</label>
+      <input type="text" id="cust-name" placeholder="e.g. John Kamau">
+    </div>
+    <div class="form-group">
+      <label>M-Pesa Phone Number</label>
+      <input type="tel" id="cust-phone" placeholder="e.g. 0712 345 678" maxlength="12">
+    </div>
+    <button class="btn-buy" id="buy-btn" onclick="startPurchase()">
+      <span>📱</span> Pay with M-Pesa
+    </button>
+  </div>
+
+  <!-- M-PESA INSTRUCTIONS -->
+  <div class="mpesa-steps" id="mpesa-steps" style="margin-top:16px">
+    <div class="mpesa-header">
+      <div class="m-logo">M-PESA</div>
+      <h3>Follow these steps</h3>
+    </div>
+    <div class="step"><div class="step-num">1</div><div class="step-text">Open <strong>M-Pesa</strong> on your phone</div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-text">Select <strong>Lipa na M-Pesa → Paybill</strong></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-text">Business No: <strong id="instr-paybill">—</strong></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-text">Account No: <strong id="instr-account">MyWiFiHub</strong></div></div>
+    <div class="step"><div class="step-num">5</div><div class="step-text">Amount: <strong id="instr-amount">KES —</strong></div></div>
+    <div class="step"><div class="step-num">6</div><div class="step-text">Enter your <strong>M-Pesa PIN</strong> and confirm</div></div>
+    <div class="confirm-note">⏳ After paying, enter your M-Pesa confirmation code below and click "I've Paid".</div>
+    <div class="form-group" style="margin-top:14px">
+      <label>M-Pesa Confirmation Code</label>
+      <input type="text" id="mpesa-code-input" placeholder="e.g. RDK12345XY" style="text-transform:uppercase">
+    </div>
+    <button class="btn-confirm" onclick="confirmPayment()">✅ I've Paid – Give Me My PIN</button>
+  </div>
+
+  <!-- VOUCHER REVEAL -->
+  <div class="voucher-reveal" id="voucher-reveal" style="margin-top:16px">
+    <h3>Your WiFi Voucher PIN</h3>
+    <div class="voucher-pin" id="reveal-pin">——————</div>
+    <div class="voucher-plan" id="reveal-plan"></div>
+    <div style="font-size:13px;opacity:0.8;margin-top:4px" id="reveal-validity"></div>
+    <button class="btn-copy" onclick="copyPin()">📋 Copy PIN</button>
+    <div class="voucher-instructions">
+      Connect to <strong>MyWiFi Hub</strong> network →<br>
+      Open browser → Enter this PIN when prompted.<br>
+      <span style="color:#00c9a7">A copy has been sent to your phone via SMS.</span>
+    </div>
+  </div>
+</div>
+
+<footer>
+  © 2026 MyWiFi Hub &nbsp;·&nbsp; Powered by M-Pesa &nbsp;·&nbsp;
+  <a href="/index.html" style="color:var(--accent);text-decoration:none">Admin Login</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Load settings + plans from admin app (shared localStorage)
+const plans = JSON.parse(localStorage.getItem('mwh_plans') || '[]');
+const mpesaSettings = JSON.parse(localStorage.getItem('mwh_mpesa') || '{}');
+let vouchers = JSON.parse(localStorage.getItem('mwh_vouchers') || '[]');
+let payments = JSON.parse(localStorage.getItem('mwh_payments') || '[]');
+let selectedPlan = null;
+
+// Render plans
+const container = document.getElementById('plans-container');
+if (!plans.length) {
+  container.innerHTML = '<p style="color:var(--muted);font-size:14px;text-align:center;padding:20px">No plans available yet. Please check back soon.</p>';
+} else {
+  const popularId = plans.reduce((a, b) => a.price > b.price ? a : b, plans[0])?.id;
+  container.innerHTML = plans.map(p => `
+    <div class="plan-card ${p.id === popularId ? 'popular' : ''}" id="plan-${p.id}" onclick="selectPlan(${p.id})">
+      <div class="plan-top">
+        <div class="plan-name">${p.name}</div>
+        <div class="plan-price">KES ${p.price}<span>/plan</span></div>
+      </div>
+      <div class="plan-features">
+        <div class="plan-feat"><span class="check">✓</span> <strong>${p.data === 0 ? 'Unlimited' : p.data + ' GB'}</strong> data</div>
+        <div class="plan-feat"><span class="check">✓</span> <strong>${p.days < 1 ? Math.round(p.days*24)+'hrs' : p.days+' day(s)'}</strong> validity</div>
+        <div class="plan-feat"><span class="check">✓</span> <strong>${p.speed} Mbps</strong></div>
+        <div class="plan-feat"><span class="check">✓</span> <strong>${p.devices}</strong> device(s)</div>
+      </div>
+    </div>`).join('');
+}
+
+function selectPlan(id) {
+  selectedPlan = plans.find(p => p.id === id);
+  document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('plan-' + id).classList.add('selected');
+  const disp = document.getElementById('selected-plan-display');
+  disp.style.display = 'block';
+  disp.textContent = `✅ Selected: ${selectedPlan.name} — KES ${selectedPlan.price}`;
+  // Reset flow
+  document.getElementById('mpesa-steps').classList.remove('show');
+  document.getElementById('voucher-reveal').classList.remove('show');
+}
+
+function startPurchase() {
+  if (!selectedPlan) return toast('Please select a plan first');
+  const name = document.getElementById('cust-name').value.trim();
+  const phone = document.getElementById('cust-phone').value.trim().replace(/\s/g,'');
+  if (!name) return toast('Enter your name');
+  if (!phone || phone.length < 9) return toast('Enter a valid phone number');
+  // Show instructions
+  const paybill = mpesaSettings.paybill || '[Paybill not set]';
+  const account = mpesaSettings.account || 'MyWiFiHub';
+  document.getElementById('instr-paybill').textContent = paybill;
+  document.getElementById('instr-account').textContent = account;
+  document.getElementById('instr-amount').textContent = 'KES ' + selectedPlan.price;
+  document.getElementById('mpesa-steps').classList.add('show');
+  document.getElementById('mpesa-steps').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  toast('Follow the M-Pesa steps below 👇');
+}
+
+function confirmPayment() {
+  const code = document.getElementById('mpesa-code-input').value.trim().toUpperCase();
+  if (!code || code.length < 8) return toast('Enter your M-Pesa confirmation code');
+  const name = document.getElementById('cust-name').value.trim();
+  const phone = document.getElementById('cust-phone').value.trim().replace(/\s/g,'');
+
+  // Find an unused voucher for this plan
+  let voucher = vouchers.find(v => v.planId === selectedPlan.id && !v.used);
+
+  if (!voucher) {
+    // Auto-generate one
+    const pin = Math.random().toString(36).substring(2,8).toUpperCase();
+    voucher = { id: Date.now(), pin, planId: selectedPlan.id, planName: selectedPlan.name, price: selectedPlan.price, used: false, created: new Date().toLocaleDateString('en-KE') };
+    vouchers.push(voucher);
+  }
+
+  // Mark used
+  voucher.used = true;
+  voucher.usedBy = name;
+  voucher.usedPhone = phone;
+  voucher.mpesaCode = code;
+
+  // Record payment
+  payments.push({ id: Date.now(), userName: name, planName: selectedPlan.name, amount: selectedPlan.price, method: 'M-Pesa', code, date: new Date().toLocaleDateString('en-KE'), status: 'paid', phone });
+
+  localStorage.setItem('mwh_vouchers', JSON.stringify(vouchers));
+  localStorage.setItem('mwh_payments', JSON.stringify(payments));
+
+  // Show voucher
+  document.getElementById('reveal-pin').textContent = voucher.pin;
+  document.getElementById('reveal-plan').textContent = selectedPlan.name + ' · ' + (selectedPlan.data === 0 ? 'Unlimited' : selectedPlan.data + ' GB');
+  document.getElementById('reveal-validity').textContent = 'Valid for ' + (selectedPlan.days < 1 ? Math.round(selectedPlan.days*24)+' hours' : selectedPlan.days+' day(s)');
+  document.getElementById('mpesa-steps').classList.remove('show');
+  document.getElementById('voucher-reveal').classList.add('show');
+  document.getElementById('voucher-reveal').scrollIntoView({ behavior: 'smooth' });
+  toast('✅ Payment confirmed! Here is your PIN.');
+
+  // SMS simulation (requires backend for real SMS)
+  // Send real SMS
+  fetch("/api/send-sms", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({phone, pin: voucher.pin, planName: selectedPlan.name})
+  }).then(r=>r.json()).then(d=>console.log("SMS:",d)).catch(e=>console.log("SMS error:",e));
+  // console.log(`SMS to ${phone}: Your MyWiFi Hub PIN is ${voucher.pin}. Plan: ${selectedPlan.name}. Enjoy!`);
+}
+
+function copyPin() {
+  const pin = document.getElementById('reveal-pin').textContent;
+  navigator.clipboard.writeText(pin).then(() => toast('PIN copied!'));
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
